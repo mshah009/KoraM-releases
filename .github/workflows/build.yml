@@ -21,6 +21,10 @@ on:
         description: "Test build (publish as a pre-release for testers)"
         type: boolean
         default: false
+      mac:
+        description: "Include Mac Apple-chip build (untick when GitHub's Mac machines are full)"
+        type: boolean
+        default: true
       android:
         description: "Include Android (KoraM.apk)"
         type: boolean
@@ -52,6 +56,7 @@ jobs:
           retention-days: 1
 
   mac:
+    if: ${{ inputs.mac }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -190,8 +195,8 @@ jobs:
   # Runs after the builds succeed (Android may be skipped): makes the Release and attaches the files.
   release:
     needs: [windows, mac, mac-intel, linux, android]
-    # every PC build must have succeeded (a cancelled job is not a "failure", so check each one); Android may be skipped
-    if: ${{ always() && needs.windows.result == 'success' && needs.mac.result == 'success' && needs['mac-intel'].result == 'success' && needs.linux.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
+    # every PC build must have succeeded (Apple-chip Mac may be skipped) (a cancelled job is not a "failure", so check each one); Android may be skipped
+    if: ${{ always() && needs.windows.result == 'success' && (needs.mac.result == 'success' || needs.mac.result == 'skipped') && needs['mac-intel'].result == 'success' && needs.linux.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
