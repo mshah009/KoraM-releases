@@ -212,7 +212,10 @@ jobs:
           PRE: ${{ inputs.prerelease }}
         run: |
           ls -la out
-          if [ "$PRE" = "true" ]; then
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # release already there (e.g. Mac/Android added later): add the files, replacing ones with the same name
+            gh release upload "$VERSION" out/* --repo "$GITHUB_REPOSITORY" --clobber
+          elif [ "$PRE" = "true" ]; then
             gh release create "$VERSION" out/* --repo "$GITHUB_REPOSITORY" --title "KoraM $VERSION (test build)" --notes "Test build for testers. Not released to customers yet." --prerelease
           else
             gh release create "$VERSION" out/* --repo "$GITHUB_REPOSITORY" --title "KoraM $VERSION" --notes ""
